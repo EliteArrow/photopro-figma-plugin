@@ -1,0 +1,13 @@
+{
+  "name": "PhotoPro",
+  "id": "photopro",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "reasoning": "PhotoPro processes all images locally in the plugin. No network requests are made."
+  },
+  "documentAccess": "dynamic-page"
+}

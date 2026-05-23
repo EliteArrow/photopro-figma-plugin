@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    /* ---- PhotoPro brand palette (sampled from logo) ---- */
+    --brand-cyan:    #6ed6fd;
+    --brand-blue:    #2879fe;
+    --brand-blue-2:  #48a6ff;
+    --brand-navy-1:  #1a2547;  /* lifted navy */
+    --brand-navy-2:  #131a37;  /* base navy */
+    --brand-navy-3:  #0e152f;  /* deep navy */
+    --brand-navy-4:  #0a112a;  /* deepest navy (footer/contrast) */
+    --brand-glow:    rgba(110, 214, 253, 0.18);
+    --brand-grad:    linear-gradient(180deg, var(--brand-cyan) 0%, var(--brand-blue) 100%);
+    --brand-grad-h:  linear-gradient(180deg, #84ddff 0%, #4a91ff 100%);
+    --brand-grad-soft: linear-gradient(180deg, rgba(110,214,253,0.22) 0%, rgba(40,121,254,0.22) 100%);
+
+    /* ---- Mapped tokens (kept compatible with existing rules) ---- */
+    --bg:      var(--brand-navy-2);
+    --bg-2:    var(--brand-navy-1);
+    --bg-3:    #243363;
+    --bg-4:    #2d3e72;
+    --bg-canvas: #0a0f1f;
+    --text:    #ffffff;
+    --text-2:  #b9c5e0;
+    --text-3:  #7585ad;
+    --border:  rgba(110, 175, 255, 0.10);
+    --border-2:rgba(110, 175, 255, 0.22);
+    --accent:  var(--brand-blue);
+    --accent-hover: var(--brand-blue-2);
+    --accent-soft:  rgba(72, 166, 255, 0.16);
+    --danger: #f24822;
+    --success: #14ae5c;
+    --sidebar-w: 360px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+    overflow: hidden;
+  }
+  body { display: flex; flex-direction: column; }
+  button, input, select { font-family: inherit; }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .empty-icon {
+    width: 72px; height: 72px;
+    border-radius: 18px;
+    background: var(--bg-2);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+    font-size: 32px;
+  }
+  .empty h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .empty p { margin: 0; color: var(--text-2); font-size: 12px; max-width: 320px; }
+
+  /* ---------- Top app bar ---------- */
+  .app-bar {
+    flex: 0 0 auto;
+    display: flex; align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    gap: 12px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .app-title {
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .app-title .dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--accent);
+    margin-right: 7px; vertical-align: 1px;
+  }
+  .app-info {
+    flex: 1; color: var(--text-3); font-size: 11px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .app-info b { color: var(--text-2); font-weight: 500; }
+  .app-actions { display: flex; gap: 6px; }
+  .ico-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .ico-btn:hover { color: var(--text); border-color: var(--border-2); background: var(--bg-3); }
+  .ico-btn:active { background: var(--bg-4); }
+  .ico-btn.compare.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* ---------- Main split ---------- */
+  .main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+  }
+  .stage {
+    flex: 1 1 auto;
+    position: relative;
+    background:
+      linear-gradient(45deg, #232323 25%, transparent 25%),
+      linear-gradient(-45deg, #232323 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #232323 75%),
+      linear-gradient(-45deg, transparent 75%, #232323 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    background-color: #1d1d1d;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+  }
+  #preview {
+    max-width: calc(100% - 32px);
+    max-height: calc(100% - 32px);
+    image-rendering: -webkit-optimize-contrast;
+    display: block;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.45);
+  }
+  .preview-spinner {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .preview-spinner.active { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stage-badge {
+    position: absolute;
+    top: 14px; left: 14px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--text);
+    pointer-events: none;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .stage-badge.show { opacity: 1; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    flex: 0 0 var(--sidebar-w);
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    min-height: 0;
+  }
+
+  /* Presets row */
+  .presets {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-2);
+  }
+  .presets-label {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 7px;
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .preset-chip {
+    padding: 6px 4px;
+    background: var(--bg-3);
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: var(--text-2);
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.12s;
+    line-height: 1.1;
+  }
+  .preset-chip:hover { background: var(--bg-4); color: var(--text); }
+  .preset-chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .preset-chip .emoji {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+
+  /* Tabs */
+  .tabs {
+    flex: 0 0 auto;
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.12s;
+  }
+  .tab:hover { color: var(--text-2); }
+  .tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .tab .badge {
+    display: inline-block;
+    margin-left: 4px;
+    min-width: 14px;
+    padding: 0 4px;
+    height: 14px;
+    line-height: 14px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: white;
+    font-size: 9px;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+
+  /* ---------- Adjustments list ---------- */
+  .adjustments {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+  }
+  .adjustments::-webkit-scrollbar { width: 10px; }
+  .adjustments::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.13); border-radius: 5px;
+    border: 2px solid var(--bg);
+  }
+  .adjustments::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  .card {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .card.on { background: rgba(13, 153, 255, 0.04); }
+  .card-header {
+    display: flex; align-items: center;
+    padding: 11px 14px;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .card-header:hover { background: var(--bg-2); }
+  .card-toggle {
+    width: 30px; height: 16px;
+    border-radius: 8px;
+    background: var(--bg-3);
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .card-toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--text-2);
+    transition: all 0.15s;
+  }
+  .card-toggle.on { background: var(--accent); }
+  .card-toggle.on::after { left: 16px; background: white; }
+  .card-name {
+    flex: 1;
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .card-chev {
+    width: 14px; height: 14px;
+    color: var(--text-3);
+    transition: transform 0.18s;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .card.open .card-chev { transform: rotate(90deg); }
+  .card-body {
+    display: none;
+    padding: 0 14px 14px;
+    background: transparent;
+  }
+  .card.open .card-body { display: block; }
+  .card-desc {
+    font-size: 11px;
+    color: var(--text-3);
+    line-height: 1.45;
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    background: var(--bg-2);
+    border-radius: 5px;
+    border-left: 2px solid var(--border-2);
+  }
+
+  /* ---------- Controls ---------- */
+  .ctrl { margin: 12px 0; }
+  .ctrl-row {
+    display: flex; align-items: center;
+    gap: 8px; margin-bottom: 6px;
+    min-height: 18px;
+  }
+  .ctrl-label {
+    flex: 1; font-size: 11px;
+    color: var(--text-2);
+    cursor: ew-resize;
+    user-select: none;
+  }
+  .ctrl-label.scrubbing { color: var(--accent); }
+  .ctrl-value {
+    width: 56px;
+    background: var(--bg-2);
+    border: 1px solid transparent;
+    color: var(--text);
+    border-radius: 4px;
+    font-size: 11px;
+    padding: 4px 6px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .ctrl-value:hover { background: var(--bg-3); }
+  .ctrl-value:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+  .ctrl-reset {
+    width: 14px; height: 14px;
+    color: var(--text-3);
+    cursor: pointer;
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .ctrl:hover .ctrl-reset { opacity: 0.7; }
+  .ctrl-reset:hover { opacity: 1 !important; color: var(--text); background: var(--bg-3); }
+
+  /* Slider — bigger, easier to grab */
+  .slider {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+    height: 22px;
+    cursor: pointer;
+    margin: 0;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+  }
+  .slider.bipolar::-webkit-slider-runnable-track {
+    background: linear-gradient(to right,
+      var(--bg-3) 0%, var(--bg-3) 49.5%,
+      var(--text-3) 49.5%, var(--text-3) 50.5%,
+      var(--bg-3) 50.5%, var(--bg-3) 100%);
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    margin-top: -6px;
+    border: 1px solid rgba(0,0,0,0.45);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+    cursor: grab;
+    transition: transform 0.08s;
+  }
+  .slider::-webkit-slider-thumb:active { transform: scale(1.15); cursor: grabbing; }
+  .slider:focus { outline: none; }
+  .slider:focus::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgba(0,0,0,0.45); }
+
+  /* Color input */
+  .color-input {
+    width: 32px; height: 22px;
+    border-radius: 4px;
+    border: 1px solid var(--border-2);
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .color-input::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-input::-webkit-color-swatch { border: none; border-radius: 0; }
+
+  /* Select */
+  .select {
+    background: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 10px;
+    padding-right: 26px;
+    font-size: 11px;
+    cursor: pointer;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%23b3b3b3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+  .select:hover { background-color: var(--bg-3); }
+  .select:focus { outline: none; border-color: var(--accent); }
+
+  /* Checkbox row */
+  .check-row {
+    display: flex; align-items: center;
+    gap: 8px; cursor: pointer;
+    padding: 4px 0;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .check-row:hover { color: var(--text); }
+  .check {
+    width: 14px; height: 14px;
+    border: 1px solid var(--border-2);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .check.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check.on::after {
+    content: '';
+    width: 8px; height: 4px;
+    border-left: 1.5px solid white;
+    border-bottom: 1.5px solid white;
+    transform: rotate(-45deg) translate(0px, -1px);
+  }
+
+  /* Inner tabs (for curves channel selector, channel mixer, selective color) */
+  .inner-tabs {
+    display: flex;
+    background: var(--bg-2);
+    border-radius: 5px;
+    padding: 2px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+  }
+  .inner-tab {
+    flex: 1;
+    padding: 5px 6px;
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--text-2);
+    cursor: pointer;
+    border-radius: 4px;
+    white-space: nowrap;
+    transition: all 0.1s;
+  }
+  .inner-tab.active {
+    background: var(--bg-3);
+    color: var(--text);
+  }
+  .inner-tab:hover:not(.active) { color: var(--text); }
+
+  /* Curves canvas */
+  .curves-wrap {
+    position: relative;
+    background: var(--bg-2);
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .curves-canvas {
+    display: block;
+    background: #1a1a1a;
+    border-radius: 4px;
+    cursor: crosshair;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .curves-hint {
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--text-3);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* Footer */
+  .footer {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--bg-2);
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.05s;
+  }
+  .btn:active { transform: translateY(0.5px); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--bg-3); color: var(--text); }
+  .btn-secondary:hover { background: var(--bg-4); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    flex: 0 0 auto;
+    padding: 9px 14px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border-2); background: var(--bg-3); }
+
+  /* Gradient bar */
+  .grad-bar {
+    height: 16px;
+    border-radius: 4px;
+    margin: 8px 0;
+    border: 1px solid var(--border);
+  }
+
+  /* Section heading inside a card */
+  .sub-head {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 14px 0 4px;
+    font-weight: 600;
+  }
+
+  /* Empty-tab placeholder */
+  .tab-empty {
+    padding: 32px 24px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  /* ============================================================
+     BRAND OVERRIDES (PhotoPro)
+     ============================================================ */
+
+  /* App bar: gradient navy + branded logo + title */
+  .app-bar {
+    background: linear-gradient(180deg, var(--brand-navy-1) 0%, var(--brand-navy-3) 100%);
+    border-bottom: 1px solid var(--border-2);
+  }
+  .app-bar .logo {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background-image: url("data:image/png;base64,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");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    flex: 0 0 auto;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+  .app-title { font-weight: 700; letter-spacing: 0.01em; }
+  .app-title .brand-mark {
+    background: var(--brand-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  /* Stage gets a deep navy fill behind the checkered alpha */
+  .stage {
+    background-color: var(--brand-navy-4);
+    background-image:
+      radial-gradient(circle at 50% 40%, rgba(40,121,254,0.06), transparent 70%),
+      linear-gradient(45deg, #182149 25%, transparent 25%),
+      linear-gradient(-45deg, #182149 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #182149 75%),
+      linear-gradient(-45deg, transparent 75%, #182149 75%);
+    background-size: auto, 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+    background-position: 0 0, 0 0, 0 10px, 10px -10px, -10px 0px;
+  }
+  #preview { box-shadow: 0 8px 32px rgba(0,0,0,0.55), 0 0 0 1px rgba(110,175,255,0.08); }
+
+  /* Sidebar with subtle vertical gradient */
+  .sidebar { background: linear-gradient(180deg, var(--brand-navy-2) 0%, var(--brand-navy-3) 100%); }
+  .presets { background: rgba(255,255,255,0.02); }
+
+  /* Tabs */
+  .tab.active { color: #ffffff; }
+  .tab.active { border-bottom-color: var(--brand-blue-2); }
+  .tab .badge { background: var(--brand-grad); }
+
+  /* Quick-look chips with brand-tinted active state */
+  .preset-chip {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(110,175,255,0.10);
+  }
+  .preset-chip:hover {
+    background: rgba(110,214,253,0.10);
+    border-color: rgba(110,214,253,0.30);
+    color: #ffffff;
+  }
+
+  /* Card on-state — soft cyan tint */
+  .card.on { background: rgba(110, 214, 253, 0.05); }
+
+  /* Toggle gets the brand gradient when on */
+  .card-toggle.on { background: var(--brand-grad); box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 0 12px var(--brand-glow); }
+
+  /* Card description uses navy panel */
+  .card-desc {
+    background: rgba(110, 175, 255, 0.05);
+    border-left-color: var(--brand-blue-2);
+    color: var(--text-2);
+  }
+
+  /* Slider track + thumb — branded */
+  .slider::-webkit-slider-runnable-track {
+    background: rgba(110, 175, 255, 0.16);
+  }
+  .slider.bipolar::-webkit-slider-runnable-track {
+    background: linear-gradient(to right,
+      rgba(110, 175, 255, 0.16) 0%, rgba(110, 175, 255, 0.16) 49.5%,
+      rgba(184, 207, 255, 0.55) 49.5%, rgba(184, 207, 255, 0.55) 50.5%,
+      rgba(110, 175, 255, 0.16) 50.5%, rgba(110, 175, 255, 0.16) 100%);
+  }
+  .slider::-webkit-slider-thumb {
+    background: var(--brand-grad);
+    border: 1px solid rgba(0, 12, 32, 0.55);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.6), 0 0 0 2px rgba(110,214,253,0.12);
+  }
+  .slider:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 1px 4px rgba(0,0,0,0.6);
+  }
+
+  /* Inputs and selects on dark navy */
+  .ctrl-value { background: rgba(255,255,255,0.04); }
+  .ctrl-value:hover { background: rgba(255,255,255,0.07); }
+  .ctrl-value:focus { background: var(--brand-navy-4); border-color: var(--brand-blue-2); }
+  .select { background-color: rgba(255,255,255,0.04); border-color: var(--border-2); }
+  .select:hover { background-color: rgba(255,255,255,0.07); }
+  .select:focus { border-color: var(--brand-blue-2); }
+
+  /* Inner tabs (curves / channel mixer / selective color) */
+  .inner-tabs { background: rgba(255,255,255,0.04); }
+  .inner-tab.active { background: var(--brand-grad); color: #ffffff; font-weight: 600; }
+
+  /* Curves wrap */
+  .curves-wrap { background: rgba(255,255,255,0.03); }
+  .curves-canvas { background: var(--brand-navy-4); }
+
+  /* Footer with primary CTA in brand gradient */
+  .footer { background: var(--brand-navy-4); border-top: 1px solid var(--border-2); }
+  .btn-primary {
+    background: var(--brand-grad);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 2px 8px rgba(40,121,254,0.35);
+  }
+  .btn-primary:hover { background: var(--brand-grad-h); }
+  .btn-secondary { background: rgba(255,255,255,0.06); color: var(--text); }
+  .btn-secondary:hover { background: rgba(255,255,255,0.10); }
+
+  /* Ico buttons in the app bar */
+  .ico-btn {
+    background: rgba(255,255,255,0.04);
+    border-color: var(--border-2);
+    color: var(--text-2);
+  }
+  .ico-btn:hover { background: rgba(110,214,253,0.10); color: #ffffff; border-color: rgba(110,214,253,0.35); }
+  .ico-btn.compare.active {
+    background: var(--brand-grad);
+    border-color: transparent;
+    color: #ffffff;
+  }
+  .ico-btn.icon-only {
+    padding: 5px 7px;
+    line-height: 0;
+  }
+  .ico-btn svg { display: block; }
+
+  /* Stage badge */
+  .stage-badge {
+    background: rgba(10, 17, 42, 0.78);
+    border: 1px solid var(--border-2);
+  }
+
+  /* Branded empty state */
+  .empty {
+    background:
+      radial-gradient(circle at 50% 30%, rgba(40,121,254,0.10), transparent 60%),
+      linear-gradient(180deg, var(--brand-navy-1) 0%, var(--brand-navy-3) 100%);
+  }
+  .empty-icon {
+    width: 88px; height: 88px;
+    border-radius: 22px;
+    background-image: url("data:image/png;base64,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");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-color: transparent;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45), 0 0 0 1px rgba(110,175,255,0.10);
+    font-size: 0;
+  }
+  .empty h2 { font-size: 16px; }
+  .empty p { color: var(--text-2); }
+  .empty .brand-name {
+    background: var(--brand-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700;
+  }
+
+  /* Scrollbar tint */
+  .adjustments::-webkit-scrollbar-thumb { background: rgba(110, 175, 255, 0.18); }
+  .adjustments::-webkit-scrollbar-thumb:hover { background: rgba(110, 175, 255, 0.32); }
+
+</style>
+</head>
+<body>
+
+<div id="empty-state" class="empty">
+  <div class="empty-icon" role="img" aria-label="PhotoPro logo"></div>
+  <h2>Welcome to <span class="brand-name">PhotoPro</span></h2>
+  <p>Select a frame, rectangle, or shape with an image fill to start adjusting — 18 Photoshop-style tools at your fingertips.</p>
+</div>
+
+<div id="editor" hidden style="display:none; flex-direction:column; height:100%;">
+
+  <!-- TOP APP BAR -->
+  <div class="app-bar">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="app-title"><span class="brand-mark">Photo</span><span>Pro</span></div>
+    <div class="app-info">
+      <b id="info-name">—</b>&nbsp;·&nbsp;<span id="info-dim">—</span>
+    </div>
+    <div class="app-actions">
+      <button class="ico-btn compare" id="compare" title="Hold to view original (or hold Space)">👁 Compare</button>
+      <button class="ico-btn" id="reset-btn" title="Reset all adjustments">↺ Reset all</button>
+      <button class="ico-btn icon-only" id="github-btn" title="View on GitHub — report issues or contribute" aria-label="GitHub">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.69-.01-1.36-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN SPLIT: stage (preview) + sidebar -->
+  <div class="main">
+
+    <!-- STAGE -->
+    <div class="stage">
+      <canvas id="preview"></canvas>
+      <div class="stage-badge" id="stage-badge">Original</div>
+      <div class="preview-spinner" id="spinner"></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- Quick presets -->
+      <div class="presets">
+        <div class="presets-label">Quick looks</div>
+        <div class="preset-grid" id="preset-grid"></div>
+      </div>
+
+      <!-- Category tabs -->
+      <div class="tabs" id="tabs"></div>
+
+      <!-- Adjustments -->
+      <div class="adjustments" id="adjustments-list"></div>
+
+      <!-- Apply footer -->
+      <div class="footer">
+        <button class="btn btn-secondary" id="apply-new-btn" title="Create a new layer next to the original">Apply as new</button>
+        <button class="btn btn-primary" id="apply-btn">Apply</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   PhotoPro — UI / processing engine
+   ============================================================ */
+
+/* CHANGE THIS to your repo URL once the GitHub repo exists.
+   The GitHub button in the app bar opens this URL via figma.openExternal. */
+const GITHUB_URL = 'https://github.com/EliteArrow/photopro-figma-plugin';
+
+const PREVIEW_MAX = 1100; // max longest side for preview, in pixels — covers the large stage at 1x and most retina cases gracefully
+
+/* ---------------- State ---------------- */
+const state = {
+  hasImage: false,
+  nodeId: null,
+  fullCanvas: null,   // OffscreenCanvas or <canvas> with full-resolution decoded image
+  previewSrc: null,   // ImageData at preview resolution (the unmodified source)
+  fullSrc: null,      // ImageData at full resolution (the unmodified source)
+  adjustments: {},    // id -> { enabled, params: {...}, special: {...} }
+  comparing: false,
+  applying: false,
+  activeTab: 'basic', // active sidebar category tab
+};
+
+/* ---------------- Math helpers ---------------- */
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const clamp255 = v => v < 0 ? 0 : v > 255 ? 255 : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = 0; s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return [h, s, l];
+}
+function hue2rgb(p, q, t) {
+  if (t < 0) t += 1;
+  if (t > 1) t -= 1;
+  if (t < 1/6) return p + (q - p) * 6 * t;
+  if (t < 1/2) return q;
+  if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+  return p;
+}
+function hsl2rgb(h, s, l) {
+  let r, g, b;
+  if (s === 0) { r = g = b = l; }
+  else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+  return [r * 255, g * 255, b * 255];
+}
+function luma(r, g, b) {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const n = parseInt(hex, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/* ============================================================
+   ADJUSTMENT IMPLEMENTATIONS
+   Each apply(data, w, h, p) mutates the Uint8ClampedArray in place.
+   ============================================================ */
+
+/* ---- Vibrance & Saturation ---- */
+function applyVibrance(data, w, h, p) {
+  const vib = p.vibrance / 100;
+  const sat = p.saturation / 100;
+  const n = data.length;
+  for (let i = 0; i < n; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const amt = (max - min) / 255; // current saturation 0..1
+    const gray = luma(r, g, b);
+    // vibrance: boost low-sat pixels more
+    const vibAmt = vib * (1 - amt);
+    const totalAmt = vibAmt + sat;
+    data[i]   = clamp255(gray + (r - gray) * (1 + totalAmt));
+    data[i+1] = clamp255(gray + (g - gray) * (1 + totalAmt));
+    data[i+2] = clamp255(gray + (b - gray) * (1 + totalAmt));
+  }
+}
+
+/* ---- Clarity (midtone local contrast via unsharp on blurred copy) ---- */
+function boxBlurGray(src, w, h, radius) {
+  // single-channel blur, returns Float32Array
+  const out = new Float32Array(w * h);
+  const tmp = new Float32Array(w * h);
+  const r = Math.max(1, radius | 0);
+  // horizontal
+  for (let y = 0; y < h; y++) {
+    let sum = 0;
+    for (let x = -r; x <= r; x++) sum += src[y*w + clamp(x, 0, w-1)];
+    for (let x = 0; x < w; x++) {
+      tmp[y*w + x] = sum / (r*2 + 1);
+      const xAdd = clamp(x + r + 1, 0, w-1);
+      const xSub = clamp(x - r, 0, w-1);
+      sum += src[y*w + xAdd] - src[y*w + xSub];
+    }
+  }
+  // vertical
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -r; y <= r; y++) sum += tmp[clamp(y, 0, h-1)*w + x];
+    for (let y = 0; y < h; y++) {
+      out[y*w + x] = sum / (r*2 + 1);
+      const yAdd = clamp(y + r + 1, 0, h-1);
+      const ySub = clamp(y - r, 0, h-1);
+      sum += tmp[yAdd*w + x] - tmp[ySub*w + x];
+    }
+  }
+  return out;
+}
+
+function applyClarityDehaze(data, w, h, p) {
+  const clarity = p.clarity / 100;
+  const dehaze = p.dehaze / 100;
+  if (clarity === 0 && dehaze === 0) return;
+  const n = w * h;
+  // build luminance map
+  const lum = new Float32Array(n);
+  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+    lum[j] = luma(data[i], data[i+1], data[i+2]);
+  }
+  // blur radius scaled with image size
+  const r = Math.max(2, Math.round(Math.min(w, h) * 0.025));
+  const blurred = boxBlurGray(lum, w, h, r);
+
+  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+    const L = lum[j];
+    const B = blurred[j];
+    const high = L - B; // high-frequency component
+    // midtone mask (peaks at 128, ~0 at 0 and 255)
+    const m = 1 - Math.abs((L - 128) / 128);
+    const clarityBoost = clarity * 1.5 * m;
+    // dehaze: expand contrast around blurred (low-frequency) value
+    const dehazeShift = (L - B) * dehaze * 1.2 + (L - 128) * dehaze * 0.6;
+
+    const factor = 1 + clarityBoost;
+    // apply to each channel preserving color ratio
+    const newL = clamp(L + high * clarityBoost + dehazeShift, 0, 255);
+    if (L < 0.5) {
+      data[i]   = clamp255(data[i] + (newL - L));
+      data[i+1] = clamp255(data[i+1] + (newL - L));
+      data[i+2] = clamp255(data[i+2] + (newL - L));
+    } else {
+      const ratio = newL / Math.max(L, 0.5);
+      data[i]   = clamp255(data[i] * ratio);
+      data[i+1] = clamp255(data[i+1] * ratio);
+      data[i+2] = clamp255(data[i+2] * ratio);
+    }
+  }
+
+  // dehaze also slightly boosts saturation
+  if (dehaze > 0) {
+    const satBoost = dehaze * 0.4;
+    for (let i = 0; i < data.length; i += 4) {
+      const r0 = data[i], g0 = data[i+1], b0 = data[i+2];
+      const gray = luma(r0, g0, b0);
+      data[i]   = clamp255(gray + (r0 - gray) * (1 + satBoost));
+      data[i+1] = clamp255(gray + (g0 - gray) * (1 + satBoost));
+      data[i+2] = clamp255(gray + (b0 - gray) * (1 + satBoost));
+    }
+  }
+}
+
+/* ---- Grain ---- */
+function applyGrain(data, w, h, p) {
+  const amount = p.amount / 100;
+  if (amount === 0) return;
+  const size = Math.max(1, p.size | 0);
+  const strength = amount * 64; // ±32 max
+  // pseudo-random with mulberry32 so grain is stable per render
+  let seed = 0x9E3779B9;
+  const rand = () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  if (size === 1) {
+    for (let i = 0; i < data.length; i += 4) {
+      const n = (rand() - 0.5) * strength;
+      data[i]   = clamp255(data[i] + n);
+      data[i+1] = clamp255(data[i+1] + n);
+      data[i+2] = clamp255(data[i+2] + n);
+    }
+  } else {
+    // clumped grain: generate noise grid at lower res, upscale nearest
+    const gw = Math.ceil(w / size), gh = Math.ceil(h / size);
+    const grid = new Float32Array(gw * gh);
+    for (let i = 0; i < grid.length; i++) grid[i] = (rand() - 0.5) * strength;
+    for (let y = 0; y < h; y++) {
+      const gy = (y / size) | 0;
+      for (let x = 0; x < w; x++) {
+        const gx = (x / size) | 0;
+        const n = grid[gy * gw + gx];
+        const idx = (y * w + x) * 4;
+        data[idx]   = clamp255(data[idx] + n);
+        data[idx+1] = clamp255(data[idx+1] + n);
+        data[idx+2] = clamp255(data[idx+2] + n);
+      }
+    }
+  }
+}
+
+/* ---- Brightness / Contrast ---- */
+function applyBrightnessContrast(data, w, h, p) {
+  const b = p.brightness * 2.55; // -255..255
+  const c = clamp(p.contrast / 100, -0.99, 0.99);
+  const factor = (1 + c) / (1 - c);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = clamp255(((data[i]   - 128) * factor) + 128 + b);
+    data[i+1] = clamp255(((data[i+1] - 128) * factor) + 128 + b);
+    data[i+2] = clamp255(((data[i+2] - 128) * factor) + 128 + b);
+  }
+}
+
+/* ---- Levels ---- */
+function applyLevels(data, w, h, p) {
+  const inB = p.inBlack, inW = p.inWhite, g = p.gamma;
+  const outB = p.outBlack, outW = p.outWhite;
+  const range = Math.max(1, inW - inB);
+  const invG = 1 / Math.max(0.01, g);
+  // Build LUT
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    let n = (v - inB) / range;
+    if (n < 0) n = 0; else if (n > 1) n = 1;
+    n = Math.pow(n, invG);
+    lut[v] = clamp255(outB + n * (outW - outB));
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = lut[data[i]];
+    data[i+1] = lut[data[i+1]];
+    data[i+2] = lut[data[i+2]];
+  }
+}
+
+/* ---- Curves ---- */
+// monotone cubic Hermite interpolation through sorted points
+function buildCurveLUT(points) {
+  // points: [{x, y}] in [0..255], at least 2 endpoints
+  const pts = [...points].sort((a, b) => a.x - b.x);
+  // ensure x = 0 and x = 255 anchors exist (don't mutate user array)
+  if (pts[0].x > 0) pts.unshift({ x: 0, y: pts[0].y });
+  if (pts[pts.length-1].x < 255) pts.push({ x: 255, y: pts[pts.length-1].y });
+
+  const n = pts.length;
+  const xs = pts.map(p => p.x);
+  const ys = pts.map(p => p.y);
+  // tangents via Fritsch–Carlson
+  const dx = new Array(n - 1), dy = new Array(n - 1), m = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = xs[i+1] - xs[i];
+    dy[i] = ys[i+1] - ys[i];
+    m[i] = dy[i] / Math.max(dx[i], 0.0001);
+  }
+  const t = new Array(n);
+  t[0] = m[0]; t[n-1] = m[n-2];
+  for (let i = 1; i < n - 1; i++) t[i] = (m[i-1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i+1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i+1] / m[i];
+    const hh = a*a + b*b;
+    if (hh > 9) {
+      const s = 3 / Math.sqrt(hh);
+      t[i] = s * a * m[i];
+      t[i+1] = s * b * m[i];
+    }
+  }
+  const lut = new Uint8ClampedArray(256);
+  let seg = 0;
+  for (let x = 0; x < 256; x++) {
+    while (seg < n - 2 && x > xs[seg + 1]) seg++;
+    const h = xs[seg+1] - xs[seg];
+    const tt = (x - xs[seg]) / Math.max(h, 0.0001);
+    const t2 = tt*tt, t3 = t2*tt;
+    const h00 = 2*t3 - 3*t2 + 1;
+    const h10 = t3 - 2*t2 + tt;
+    const h01 = -2*t3 + 3*t2;
+    const h11 = t3 - t2;
+    const y = h00*ys[seg] + h10*h*t[seg] + h01*ys[seg+1] + h11*h*t[seg+1];
+    lut[x] = clamp255(y);
+  }
+  return lut;
+}
+
+function applyCurves(data, w, h, p, special) {
+  const masterLUT = buildCurveLUT(special.curves.master);
+  const rLUT = buildCurveLUT(special.curves.r);
+  const gLUT = buildCurveLUT(special.curves.g);
+  const bLUT = buildCurveLUT(special.curves.b);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = rLUT[masterLUT[data[i]]];
+    data[i+1] = gLUT[masterLUT[data[i+1]]];
+    data[i+2] = bLUT[masterLUT[data[i+2]]];
+  }
+}
+
+/* ---- Exposure ---- */
+function applyExposure(data, w, h, p) {
+  const exp = Math.pow(2, p.exposure);
+  const offset = p.offset;
+  const invG = 1 / Math.max(0.01, p.gamma);
+  // build LUT 0..255
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    let n = v / 255;
+    n = n * exp + offset;
+    if (n < 0) n = 0;
+    n = Math.pow(n, invG);
+    lut[v] = clamp255(n * 255);
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = lut[data[i]];
+    data[i+1] = lut[data[i+1]];
+    data[i+2] = lut[data[i+2]];
+  }
+}
+
+/* ---- Hue / Saturation / Lightness ---- */
+function applyHueSatLight(data, w, h, p) {
+  const hueShift = p.hue / 360;
+  const satMul = 1 + p.saturation / 100;
+  const lightShift = p.lightness / 100;
+  for (let i = 0; i < data.length; i += 4) {
+    const hsl = rgb2hsl(data[i], data[i+1], data[i+2]);
+    hsl[0] = ((hsl[0] + hueShift) % 1 + 1) % 1;
+    hsl[1] = clamp(hsl[1] * satMul, 0, 1);
+    hsl[2] = clamp(hsl[2] + lightShift, 0, 1);
+    const rgb = hsl2rgb(hsl[0], hsl[1], hsl[2]);
+    data[i]   = clamp255(rgb[0]);
+    data[i+1] = clamp255(rgb[1]);
+    data[i+2] = clamp255(rgb[2]);
+  }
+}
+
+/* ---- Color Balance (shadows / midtones / highlights) ---- */
+function applyColorBalance(data, w, h, p) {
+  // Each shift -100..100. We normalize to -1..1.
+  const sR = p.shadowsCyanRed / 100,    sG = p.shadowsMagentaGreen / 100,    sB = p.shadowsYellowBlue / 100;
+  const mR = p.midsCyanRed / 100,       mG = p.midsMagentaGreen / 100,       mB = p.midsYellowBlue / 100;
+  const hR = p.highsCyanRed / 100,      hG = p.highsMagentaGreen / 100,      hB = p.highsYellowBlue / 100;
+  const preserve = p.preserveLuminosity ? 1 : 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const L = luma(r, g, b) / 255;
+    const ws = Math.max(0, 1 - L * 2);              // 1 at black, 0 at mid
+    const wh = Math.max(0, (L - 0.5) * 2);          // 0 at mid, 1 at white
+    const wm = 1 - Math.abs(L * 2 - 1);             // 1 at mid, 0 at extremes
+    const shiftR = (sR*ws + mR*wm + hR*wh) * 64;
+    const shiftG = (sG*ws + mG*wm + hG*wh) * 64;
+    const shiftB = (sB*ws + mB*wm + hB*wh) * 64;
+    let nr = r + shiftR, ng = g + shiftG, nb = b + shiftB;
+    if (preserve) {
+      const origL = luma(r, g, b);
+      const newL = luma(nr, ng, nb);
+      const adj = origL - newL;
+      nr += adj; ng += adj; nb += adj;
+    }
+    data[i]   = clamp255(nr);
+    data[i+1] = clamp255(ng);
+    data[i+2] = clamp255(nb);
+  }
+}
+
+/* ---- Black & White ---- */
+function applyBlackWhite(data, w, h, p) {
+  // weights for R, Y, G, C, B, M (as percentages -200..300, default 40,60,40,60,20,80)
+  const wR = p.red / 100, wY = p.yellow / 100, wG = p.green / 100,
+        wC = p.cyan / 100, wB = p.blue / 100, wM = p.magenta / 100;
+  // tint
+  const tintEnabled = p.tintEnabled;
+  let tintR=0, tintG=0, tintB=0, tintAmt=0;
+  if (tintEnabled) {
+    [tintR, tintG, tintB] = hexToRgb(p.tintColor);
+    tintAmt = p.tintAmount / 100;
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+    // figure out which two of the six color regions this color belongs to
+    // approximate via dominance
+    let gray;
+    if (maxC === minC) {
+      gray = r; // achromatic
+    } else {
+      // base from luminance
+      const baseR = (r - minC) / 255, baseG = (g - minC) / 255, baseB = (b - minC) / 255;
+      // primary contributions
+      const yc = Math.min(baseR, baseG); // yellow
+      const cc = Math.min(baseG, baseB); // cyan
+      const mc = Math.min(baseR, baseB); // magenta
+      const rc = baseR - yc - mc;
+      const gc = baseG - yc - cc;
+      const bc = baseB - cc - mc;
+      // weighted gray
+      gray = minC + (rc * wR + yc * wY + gc * wG + cc * wC + bc * wB + mc * wM) * 255;
+      gray = clamp(gray, 0, 255);
+    }
+    if (tintEnabled && tintAmt > 0) {
+      const tr = lerp(gray, gray * (tintR / 128), tintAmt);
+      const tg = lerp(gray, gray * (tintG / 128), tintAmt);
+      const tb = lerp(gray, gray * (tintB / 128), tintAmt);
+      data[i]   = clamp255(tr);
+      data[i+1] = clamp255(tg);
+      data[i+2] = clamp255(tb);
+    } else {
+      data[i] = data[i+1] = data[i+2] = gray;
+    }
+  }
+}
+
+/* ---- Photo Filter ---- */
+const PHOTO_FILTER_PRESETS = {
+  'Custom':        null,
+  'Warming 85':    '#ec8a00',
+  'Warming 81':    '#ebb113',
+  'Cooling 80':    '#006dff',
+  'Cooling 82':    '#00aaff',
+  'Red':           '#e8344a',
+  'Orange':        '#ec8a00',
+  'Yellow':        '#ebd913',
+  'Green':         '#48b835',
+  'Cyan':          '#00b9c4',
+  'Blue':          '#1853d4',
+  'Violet':        '#6d2bb0',
+  'Magenta':       '#cb1d8a',
+  'Sepia':         '#aa7842',
+  'Deep Blue':     '#00316b',
+  'Deep Red':      '#8c0000',
+};
+function applyPhotoFilter(data, w, h, p) {
+  const [fr, fg, fb] = hexToRgb(p.color);
+  const density = p.density / 100;
+  const preserve = p.preserveLuminosity ? 1 : 0;
+  const dr = (fr - 128) * density;
+  const dg = (fg - 128) * density;
+  const db = (fb - 128) * density;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    let nr = r + dr;
+    let ng = g + dg;
+    let nb = b + db;
+    if (preserve) {
+      const origL = luma(r, g, b);
+      const newL = luma(nr, ng, nb);
+      const adj = origL - newL;
+      nr += adj; ng += adj; nb += adj;
+    }
+    data[i]   = clamp255(nr);
+    data[i+1] = clamp255(ng);
+    data[i+2] = clamp255(nb);
+  }
+}
+
+/* ---- Channel Mixer ---- */
+function applyChannelMixer(data, w, h, p, special) {
+  const ch = special.channelMixer;
+  const monoOn = p.monochrome;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    if (monoOn) {
+      const v = (ch.gray.r/100)*r + (ch.gray.g/100)*g + (ch.gray.b/100)*b + (ch.gray.c/100)*255;
+      const vv = clamp255(v);
+      data[i] = data[i+1] = data[i+2] = vv;
+    } else {
+      const nr = (ch.r.r/100)*r + (ch.r.g/100)*g + (ch.r.b/100)*b + (ch.r.c/100)*255;
+      const ng = (ch.g.r/100)*r + (ch.g.g/100)*g + (ch.g.b/100)*b + (ch.g.c/100)*255;
+      const nb = (ch.b.r/100)*r + (ch.b.g/100)*g + (ch.b.b/100)*b + (ch.b.c/100)*255;
+      data[i]   = clamp255(nr);
+      data[i+1] = clamp255(ng);
+      data[i+2] = clamp255(nb);
+    }
+  }
+}
+
+/* ---- Color Lookup (preset LUTs as tone curves + tints) ---- */
+const LOOKUP_PRESETS = {
+  'None': null,
+  'Cool': { r: -10, g: 0, b: 15, contrast: 5, sat: -5 },
+  'Warm': { r: 15, g: 5, b: -10, contrast: 5, sat: 5 },
+  'Vintage': { r: 10, g: -5, b: -15, contrast: -8, sat: -20, lift: 12, gain: -8 },
+  'Cinematic': { r: -8, g: -3, b: 8, contrast: 18, sat: -10, lift: -10, gain: 8 },
+  'Bleach Bypass': { r: 0, g: 0, b: 0, contrast: 25, sat: -50 },
+  'Faded': { r: 5, g: 5, b: 10, contrast: -15, sat: -15, lift: 25, gain: -15 },
+  'High Contrast B&W': { r: 0, g: 0, b: 0, contrast: 35, sat: -100 },
+  'Cross Process': { r: 12, g: -5, b: 18, contrast: 15, sat: 15, lift: 10, gain: 5 },
+  'Teal & Orange': { r: 8, g: -2, b: -8, contrast: 12, sat: 8, tealOrange: true },
+};
+
+function applyColorLookup(data, w, h, p) {
+  const preset = LOOKUP_PRESETS[p.preset];
+  if (!preset) return;
+  const strength = p.strength / 100;
+  if (strength <= 0) return;
+
+  const contrast = preset.contrast || 0;
+  const sat = preset.sat || 0;
+  const lift = preset.lift || 0;
+  const gain = preset.gain || 0;
+  const cF = clamp(contrast / 100, -0.99, 0.99);
+  const contrastFactor = (1 + cF) / (1 - cF);
+  const tealOrange = preset.tealOrange;
+
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i], g = data[i+1], b = data[i+2];
+    let nr = r, ng = g, nb = b;
+    // contrast
+    nr = ((nr - 128) * contrastFactor) + 128;
+    ng = ((ng - 128) * contrastFactor) + 128;
+    nb = ((nb - 128) * contrastFactor) + 128;
+    // lift (shadows) + gain (highlights)
+    const L = luma(nr, ng, nb) / 255;
+    const shadowMask = Math.max(0, 1 - L * 2);
+    const highMask = Math.max(0, (L - 0.5) * 2);
+    nr += lift * shadowMask + gain * highMask;
+    ng += lift * shadowMask + gain * highMask;
+    nb += lift * shadowMask + gain * highMask;
+    // tint
+    nr += preset.r;
+    ng += preset.g;
+    nb += preset.b;
+    // saturation
+    const gray = luma(nr, ng, nb);
+    const satMul = 1 + sat / 100;
+    nr = gray + (nr - gray) * satMul;
+    ng = gray + (ng - gray) * satMul;
+    nb = gray + (nb - gray) * satMul;
+    // teal/orange split toning
+    if (tealOrange) {
+      const L2 = luma(nr, ng, nb) / 255;
+      const sM = Math.max(0, 1 - L2 * 1.6);
+      const hM = Math.max(0, (L2 - 0.4) * 1.6);
+      nr += -10 * sM + 18 * hM;
+      ng += -5 * sM + 8 * hM;
+      nb += 18 * sM + -10 * hM;
+    }
+    // blend by strength
+    data[i]   = clamp255(lerp(r, nr, strength));
+    data[i+1] = clamp255(lerp(g, ng, strength));
+    data[i+2] = clamp255(lerp(b, nb, strength));
+  }
+}
+
+/* ---- Selective Color ---- */
+// Color ranges: reds, yellows, greens, cyans, blues, magentas, whites, neutrals, blacks
+function applySelectiveColor(data, w, h, p, special) {
+  const sc = special.selectiveColor;
+  const mode = p.mode; // 'relative' or 'absolute'
+
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i], g = data[i+1], b = data[i+2];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const L = (max + min) / 510; // 0..1
+
+    // chromatic memberships
+    let mR = 0, mY = 0, mG = 0, mC = 0, mB = 0, mM = 0;
+    if (max > min) {
+      const baseR = (r - min) / 255;
+      const baseG = (g - min) / 255;
+      const baseB = (b - min) / 255;
+      mY = Math.min(baseR, baseG);
+      mC = Math.min(baseG, baseB);
+      mM = Math.min(baseR, baseB);
+      mR = Math.max(0, baseR - mY - mM);
+      mG = Math.max(0, baseG - mY - mC);
+      mB = Math.max(0, baseB - mC - mM);
+    }
+    // achromatic memberships
+    const chroma = (max - min) / 255; // 0=gray
+    const achromaW = 1 - chroma;
+    const wWhites  = achromaW * Math.max(0, (L - 0.5) * 2);
+    const wBlacks  = achromaW * Math.max(0, 1 - L * 2);
+    const wNeutrals = achromaW * (1 - Math.abs(L * 2 - 1));
+
+    const memberships = [
+      { w: mR, adj: sc.reds },
+      { w: mY, adj: sc.yellows },
+      { w: mG, adj: sc.greens },
+      { w: mC, adj: sc.cyans },
+      { w: mB, adj: sc.blues },
+      { w: mM, adj: sc.magentas },
+      { w: wWhites, adj: sc.whites },
+      { w: wNeutrals, adj: sc.neutrals },
+      { w: wBlacks, adj: sc.blacks },
+    ];
+
+    let dC = 0, dM = 0, dY = 0, dK = 0;
+    for (const { w: weight, adj } of memberships) {
+      if (weight === 0) continue;
+      dC += weight * adj.c / 100;
+      dM += weight * adj.m / 100;
+      dY += weight * adj.y / 100;
+      dK += weight * adj.k / 100;
+    }
+
+    // convert RGB->CMYK
+    let cR = 1 - r/255, cG = 1 - g/255, cB = 1 - b/255;
+    const k = Math.min(cR, cG, cB);
+    let c = (cR - k) / Math.max(1 - k, 1e-6);
+    let m = (cG - k) / Math.max(1 - k, 1e-6);
+    let y = (cB - k) / Math.max(1 - k, 1e-6);
+    let kk = k;
+    if (mode === 'relative') {
+      c += c * dC;
+      m += m * dM;
+      y += y * dY;
+      kk += kk * dK;
+    } else {
+      c += dC;
+      m += dM;
+      y += dY;
+      kk += dK;
+    }
+    c = clamp(c, 0, 1); m = clamp(m, 0, 1); y = clamp(y, 0, 1); kk = clamp(kk, 0, 1);
+    // back to RGB
+    const nr = (1 - Math.min(1, c * (1 - kk) + kk)) * 255;
+    const ng = (1 - Math.min(1, m * (1 - kk) + kk)) * 255;
+    const nb = (1 - Math.min(1, y * (1 - kk) + kk)) * 255;
+    data[i]   = clamp255(nr);
+    data[i+1] = clamp255(ng);
+    data[i+2] = clamp255(nb);
+  }
+}
+
+/* ---- Invert ---- */
+function applyInvert(data, w, h, p) {
+  if (!p.enabled) return;
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = 255 - data[i];
+    data[i+1] = 255 - data[i+1];
+    data[i+2] = 255 - data[i+2];
+  }
+}
+
+/* ---- Posterize ---- */
+function applyPosterize(data, w, h, p) {
+  const levels = Math.max(2, p.levels | 0);
+  const step = 255 / (levels - 1);
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    lut[v] = Math.round(Math.round(v / step) * step);
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    data[i]   = lut[data[i]];
+    data[i+1] = lut[data[i+1]];
+    data[i+2] = lut[data[i+2]];
+  }
+}
+
+/* ---- Threshold ---- */
+function applyThreshold(data, w, h, p) {
+  const t = p.threshold;
+  for (let i = 0; i < data.length; i += 4) {
+    const L = luma(data[i], data[i+1], data[i+2]);
+    const v = L >= t ? 255 : 0;
+    data[i] = data[i+1] = data[i+2] = v;
+  }
+}
+
+/* ---- Gradient Map ---- */
+function applyGradientMap(data, w, h, p) {
+  const [s1r, s1g, s1b] = hexToRgb(p.shadowColor);
+  const [m1r, m1g, m1b] = hexToRgb(p.midColor);
+  const [h1r, h1g, h1b] = hexToRgb(p.highColor);
+  const preserve = p.preserveLuminosity ? 1 : 0;
+  const midPos = clamp(p.midPosition / 100, 0.01, 0.99);
+  // build 256-entry LUT
+  const lutR = new Uint8ClampedArray(256);
+  const lutG = new Uint8ClampedArray(256);
+  const lutB = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) {
+    const t = v / 255;
+    let r, g, b;
+    if (t <= midPos) {
+      const u = t / midPos;
+      r = lerp(s1r, m1r, u); g = lerp(s1g, m1g, u); b = lerp(s1b, m1b, u);
+    } else {
+      const u = (t - midPos) / (1 - midPos);
+      r = lerp(m1r, h1r, u); g = lerp(m1g, h1g, u); b = lerp(m1b, h1b, u);
+    }
+    lutR[v] = clamp255(r); lutG[v] = clamp255(g); lutB[v] = clamp255(b);
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    const L = (luma(data[i], data[i+1], data[i+2]) | 0);
+    let nr = lutR[L], ng = lutG[L], nb = lutB[L];
+    if (preserve) {
+      const origL = luma(data[i], data[i+1], data[i+2]);
+      const newL = luma(nr, ng, nb);
+      const adj = origL - newL;
+      nr = clamp255(nr + adj);
+      ng = clamp255(ng + adj);
+      nb = clamp255(nb + adj);
+    }
+    data[i] = nr; data[i+1] = ng; data[i+2] = nb;
+  }
+}
+
+/* ============================================================
+   ADJUSTMENT DEFINITIONS
+   ============================================================ */
+
+const SLIDER = (id, label, min, max, def, step = 1) =>
+  ({ id, label, type: 'slider', min, max, def, step });
+
+const ADJUSTMENTS = [
+  {
+    id: 'vibrance', name: 'Color & Vibrance', category: 'basic',
+    desc: 'Boost the colors that look dull, without over-saturating skin tones or already-vivid areas.',
+    params: [
+      SLIDER('vibrance', 'Vibrance', -100, 100, 0),
+      SLIDER('saturation', 'Saturation', -100, 100, 0),
+    ],
+    apply: applyVibrance,
+  },
+  {
+    id: 'clarity', name: 'Clarity & Dehaze', category: 'basic',
+    desc: 'Clarity sharpens midtones for a punchier look. Dehaze cuts through fog and lifts contrast.',
+    params: [
+      SLIDER('clarity', 'Clarity', -100, 100, 0),
+      SLIDER('dehaze', 'Dehaze', -100, 100, 0),
+    ],
+    apply: applyClarityDehaze,
+  },
+  {
+    id: 'grain', name: 'Grain', category: 'effects',
+    desc: 'Adds film-style grain. Use Size to make grain clumpier and more visible.',
+    params: [
+      SLIDER('amount', 'Amount', 0, 100, 0),
+      SLIDER('size', 'Size', 1, 4, 1),
+    ],
+    apply: applyGrain,
+  },
+  {
+    id: 'brightness', name: 'Brightness / Contrast', category: 'basic',
+    desc: 'The simplest fix. Push Brightness for a lighter image, Contrast for more pop.',
+    params: [
+      SLIDER('brightness', 'Brightness', -100, 100, 0),
+      SLIDER('contrast', 'Contrast', -100, 100, 0),
+    ],
+    apply: applyBrightnessContrast,
+  },
+  {
+    id: 'levels', name: 'Levels', category: 'tone',
+    desc: 'Pro-grade tonal control. Drag Input Black/White to set the darkest and brightest points; Gamma shifts midtones.',
+    params: [
+      SLIDER('inBlack',  'Input black',  0, 254, 0),
+      SLIDER('inWhite',  'Input white',  1, 255, 255),
+      SLIDER('gamma',    'Gamma',        0.1, 9.99, 1, 0.01),
+      SLIDER('outBlack', 'Output black', 0, 255, 0),
+      SLIDER('outWhite', 'Output white', 0, 255, 255),
+    ],
+    apply: applyLevels,
+  },
+  {
+    id: 'curves', name: 'Curves', category: 'tone',
+    desc: 'Click on the curve to add a control point and drag. Switch between RGB, Red, Green, and Blue channels for color grading.',
+    params: [],
+    special: 'curves',
+    apply: applyCurves,
+  },
+  {
+    id: 'exposure', name: 'Exposure', category: 'basic',
+    desc: 'Camera-like exposure in stops. Use Offset to lift or crush shadows, Gamma for nonlinear brightness.',
+    params: [
+      SLIDER('exposure', 'Exposure (stops)', -3, 3, 0, 0.01),
+      SLIDER('offset',   'Offset',           -0.5, 0.5, 0, 0.01),
+      SLIDER('gamma',    'Gamma',            0.1, 9.99, 1, 0.01),
+    ],
+    apply: applyExposure,
+  },
+  {
+    id: 'huesat', name: 'Hue / Saturation', category: 'basic',
+    desc: 'Shift the hue (color wheel), pump or fade colors, and lighten/darken the whole image.',
+    params: [
+      SLIDER('hue',        'Hue',        -180, 180, 0),
+      SLIDER('saturation', 'Saturation', -100, 100, 0),
+      SLIDER('lightness',  'Lightness',  -100, 100, 0),
+    ],
+    apply: applyHueSatLight,
+  },
+  {
+    id: 'colorBalance', name: 'Color Balance', category: 'color',
+    desc: 'Tint the shadows, midtones, and highlights independently. Great for cinematic teal-and-orange looks.',
+    params: [
+      { type: 'subhead', text: 'Shadows' },
+      SLIDER('shadowsCyanRed',      'Cyan ← Red',       -100, 100, 0),
+      SLIDER('shadowsMagentaGreen', 'Magenta ← Green',  -100, 100, 0),
+      SLIDER('shadowsYellowBlue',   'Yellow ← Blue',    -100, 100, 0),
+      { type: 'subhead', text: 'Midtones' },
+      SLIDER('midsCyanRed',         'Cyan ← Red',       -100, 100, 0),
+      SLIDER('midsMagentaGreen',    'Magenta ← Green',  -100, 100, 0),
+      SLIDER('midsYellowBlue',      'Yellow ← Blue',    -100, 100, 0),
+      { type: 'subhead', text: 'Highlights' },
+      SLIDER('highsCyanRed',        'Cyan ← Red',       -100, 100, 0),
+      SLIDER('highsMagentaGreen',   'Magenta ← Green',  -100, 100, 0),
+      SLIDER('highsYellowBlue',     'Yellow ← Blue',    -100, 100, 0),
+      { id: 'preserveLuminosity', type: 'check', label: 'Preserve luminosity', def: true },
+    ],
+    apply: applyColorBalance,
+  },
+  {
+    id: 'bw', name: 'Black & White', category: 'effects',
+    desc: 'Convert to black & white with control over how each color in the original becomes gray. Add a tint for sepia or split-tone looks.',
+    params: [
+      SLIDER('red',     'Reds',     -200, 300, 40),
+      SLIDER('yellow',  'Yellows',  -200, 300, 60),
+      SLIDER('green',   'Greens',   -200, 300, 40),
+      SLIDER('cyan',    'Cyans',    -200, 300, 60),
+      SLIDER('blue',    'Blues',    -200, 300, 20),
+      SLIDER('magenta', 'Magentas', -200, 300, 80),
+      { id: 'tintEnabled',  type: 'check', label: 'Tint',         def: false },
+      { id: 'tintColor',    type: 'color', label: 'Tint color',   def: '#ffaa66' },
+      SLIDER('tintAmount',  'Tint amount', 0, 100, 25),
+    ],
+    apply: applyBlackWhite,
+  },
+  {
+    id: 'photoFilter', name: 'Photo Filter', category: 'color',
+    desc: 'Simulates a colored filter on the lens. Warming filters look like sunset, cooling filters like shade.',
+    params: [
+      { id: 'preset', type: 'select', label: 'Preset', def: 'Warming 81',
+        options: Object.keys(PHOTO_FILTER_PRESETS) },
+      { id: 'color', type: 'color', label: 'Color', def: '#ebb113' },
+      SLIDER('density', 'Density', 0, 100, 25),
+      { id: 'preserveLuminosity', type: 'check', label: 'Preserve luminosity', def: true },
+    ],
+    apply: applyPhotoFilter,
+  },
+  {
+    id: 'channelMixer', name: 'Channel Mixer', category: 'tone',
+    desc: 'Mix the red, green, and blue channels to create unusual color casts or precise B&W conversions (turn on Monochrome).',
+    params: [
+      { id: 'monochrome', type: 'check', label: 'Monochrome', def: false },
+    ],
+    special: 'channelMixer',
+    apply: applyChannelMixer,
+  },
+  {
+    id: 'colorLookup', name: 'Color Lookup', category: 'color',
+    desc: 'One-click cinematic looks. Try Cinematic or Teal & Orange for a film vibe, Vintage for warmth, or Faded for muted tones.',
+    params: [
+      { id: 'preset', type: 'select', label: 'Preset', def: 'Cinematic',
+        options: Object.keys(LOOKUP_PRESETS) },
+      SLIDER('strength', 'Strength', 0, 100, 100),
+    ],
+    apply: applyColorLookup,
+  },
+  {
+    id: 'selectiveColor', name: 'Selective Color', category: 'color',
+    desc: 'Adjust how each color family (reds, yellows, etc.) renders, using printer-style CMYK sliders. Pro tip for skin tones: tweak Reds and Yellows.',
+    params: [
+      { id: 'mode', type: 'select', label: 'Method',
+        def: 'relative', options: ['relative', 'absolute'] },
+    ],
+    special: 'selectiveColor',
+    apply: applySelectiveColor,
+  },
+  {
+    id: 'invert', name: 'Invert', category: 'effects',
+    desc: 'Flip every color to its opposite — like a film negative.',
+    params: [
+      { id: 'enabled', type: 'check', label: 'Invert colors', def: true },
+    ],
+    apply: applyInvert,
+  },
+  {
+    id: 'posterize', name: 'Posterize', category: 'effects',
+    desc: 'Reduce to a small number of colors per channel for a flat, poster-like look.',
+    params: [
+      SLIDER('levels', 'Levels', 2, 32, 4),
+    ],
+    apply: applyPosterize,
+  },
+  {
+    id: 'threshold', name: 'Threshold', category: 'effects',
+    desc: 'Convert to pure black & white based on a brightness cutoff. Useful for high-contrast graphics and tracing.',
+    params: [
+      SLIDER('threshold', 'Threshold', 0, 255, 128),
+    ],
+    apply: applyThreshold,
+  },
+  {
+    id: 'gradientMap', name: 'Gradient Map', category: 'effects',
+    desc: 'Maps shadows / midtones / highlights to three colors. Great for duotone effects and creative color grading.',
+    params: [
+      { id: 'shadowColor', type: 'color', label: 'Shadow color',    def: '#000000' },
+      { id: 'midColor',    type: 'color', label: 'Midtone color',   def: '#7a3d8a' },
+      { id: 'highColor',   type: 'color', label: 'Highlight color', def: '#fff2c0' },
+      SLIDER('midPosition', 'Midpoint position', 1, 99, 50),
+      { id: 'preserveLuminosity', type: 'check', label: 'Preserve luminosity', def: false },
+    ],
+    apply: applyGradientMap,
+  },
+];
+
+/* Category metadata for the sidebar tabs */
+const CATEGORIES = [
+  { id: 'basic',   label: 'Basic'   },
+  { id: 'tone',    label: 'Tone'    },
+  { id: 'color',   label: 'Color'   },
+  { id: 'effects', label: 'Effects' },
+];
+
+/* Quick-look presets — each resets all, then applies a set of adjustments.
+   Each entry is: { id, label, emoji, apply: state => void } */
+const QUICK_PRESETS = [
+  {
+    id: 'auto', label: 'Auto', emoji: '✨',
+    apply: s => {
+      s.brightness.enabled = true;
+      s.brightness.params.brightness = 5;
+      s.brightness.params.contrast = 12;
+      s.vibrance.enabled = true;
+      s.vibrance.params.vibrance = 20;
+    }
+  },
+  {
+    id: 'pop', label: 'Pop', emoji: '💥',
+    apply: s => {
+      s.brightness.enabled = true;
+      s.brightness.params.contrast = 22;
+      s.vibrance.enabled = true;
+      s.vibrance.params.vibrance = 35;
+      s.clarity.enabled = true;
+      s.clarity.params.clarity = 25;
+    }
+  },
+  {
+    id: 'warm', label: 'Warm', emoji: '🔥',
+    apply: s => {
+      s.photoFilter.enabled = true;
+      s.photoFilter.params.preset = 'Warming 81';
+      s.photoFilter.params.color = PHOTO_FILTER_PRESETS['Warming 81'];
+      s.photoFilter.params.density = 35;
+    }
+  },
+  {
+    id: 'cool', label: 'Cool', emoji: '❄️',
+    apply: s => {
+      s.photoFilter.enabled = true;
+      s.photoFilter.params.preset = 'Cooling 80';
+      s.photoFilter.params.color = PHOTO_FILTER_PRESETS['Cooling 80'];
+      s.photoFilter.params.density = 35;
+    }
+  },
+  {
+    id: 'cinematic', label: 'Cinematic', emoji: '🎬',
+    apply: s => {
+      s.colorLookup.enabled = true;
+      s.colorLookup.params.preset = 'Cinematic';
+      s.colorLookup.params.strength = 85;
+    }
+  },
+  {
+    id: 'vintage', label: 'Vintage', emoji: '📷',
+    apply: s => {
+      s.colorLookup.enabled = true;
+      s.colorLookup.params.preset = 'Vintage';
+      s.colorLookup.params.strength = 80;
+      s.grain.enabled = true;
+      s.grain.params.amount = 18;
+    }
+  },
+  {
+    id: 'bw', label: 'B&W', emoji: '⚫',
+    apply: s => {
+      s.bw.enabled = true;
+    }
+  },
+  {
+    id: 'fade', label: 'Faded', emoji: '🌫',
+    apply: s => {
+      s.colorLookup.enabled = true;
+      s.colorLookup.params.preset = 'Faded';
+      s.colorLookup.params.strength = 90;
+    }
+  },
+];
+
+/* ============================================================
+   STATE INIT
+   ============================================================ */
+function defaultParams(def) {
+  const out = {};
+  def.params.forEach(c => {
+    if (c.type === 'subhead') return;
+    out[c.id] = c.def;
+  });
+  return out;
+}
+function defaultSpecial(def) {
+  if (def.special === 'curves') {
+    const linear = () => [{ x: 0, y: 0 }, { x: 255, y: 255 }];
+    return { curves: { master: linear(), r: linear(), g: linear(), b: linear(), active: 'master' } };
+  }
+  if (def.special === 'channelMixer') {
+    return {
+      channelMixer: {
+        r: { r: 100, g: 0, b: 0, c: 0 },
+        g: { r: 0, g: 100, b: 0, c: 0 },
+        b: { r: 0, g: 0, b: 100, c: 0 },
+        gray: { r: 40, g: 40, b: 20, c: 0 },
+        active: 'r',
+      }
+    };
+  }
+  if (def.special === 'selectiveColor') {
+    const empty = () => ({ c: 0, m: 0, y: 0, k: 0 });
+    return {
+      selectiveColor: {
+        reds: empty(), yellows: empty(), greens: empty(),
+        cyans: empty(), blues: empty(), magentas: empty(),
+        whites: empty(), neutrals: empty(), blacks: empty(),
+        active: 'reds',
+      }
+    };
+  }
+  return {};
+}
+
+ADJUSTMENTS.forEach(def => {
+  state.adjustments[def.id] = {
+    enabled: false,
+    params: defaultParams(def),
+    special: defaultSpecial(def),
+  };
+});
+
+/* ============================================================
+   UI BUILDING
+   ============================================================ */
+const listEl = document.getElementById('adjustments-list');
+
+function el(tag, attrs = {}, children = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.setAttribute('style', v);
+    else if (k.startsWith('on') && typeof v === 'function') e[k.toLowerCase()] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) {
+    if (c == null) continue;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+
+function buildSlider(def, ctrl, onChange) {
+  const value = state.adjustments[def.id].params[ctrl.id];
+  const step = ctrl.step || 1;
+  const fmt = v => (step < 1) ? (+v).toFixed(2) : String(v | 0);
+  const reset = () => setVal(ctrl.def);
+
+  const label = el('div', { class: 'ctrl-label', title: 'Drag to scrub · double-click to reset' }, ctrl.label);
+  const resetBtn = el('div', {
+    class: 'ctrl-reset',
+    title: 'Reset to default'
+  }, '↺');
+  const input = el('input', {
+    type: 'number',
+    class: 'ctrl-value',
+    step: String(step),
+    min: String(ctrl.min),
+    max: String(ctrl.max),
+  });
+  input.value = fmt(value);
+  const row = el('div', { class: 'ctrl-row' }, [label, resetBtn, input]);
+
+  const slider = el('input', {
+    type: 'range',
+    class: 'slider' + (ctrl.min < 0 ? ' bipolar' : ''),
+    min: String(ctrl.min),
+    max: String(ctrl.max),
+    step: String(step),
+  });
+  slider.value = String(value);
+
+  const setVal = v => {
+    v = clamp(+v, ctrl.min, ctrl.max);
+    // snap to step
+    if (step >= 1) v = Math.round(v / step) * step;
+    state.adjustments[def.id].params[ctrl.id] = v;
+    input.value = fmt(v);
+    slider.value = String(v);
+    onChange();
+  };
+  slider.oninput = () => setVal(+slider.value);
+  input.oninput = () => {
+    const v = parseFloat(input.value);
+    if (isNaN(v)) return;
+    setVal(v);
+  };
+  // Double-click on label or value resets to default
+  label.ondblclick = reset;
+  input.ondblclick = reset;
+  resetBtn.onclick = reset;
+
+  // Drag-to-scrub on the label (Photoshop-style)
+  label.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startVal = state.adjustments[def.id].params[ctrl.id];
+    const range = ctrl.max - ctrl.min;
+    // pixels-per-unit: aim for the full range to fit in ~300px of drag (slow with shift)
+    let movedFar = false;
+    label.classList.add('scrubbing');
+    document.body.style.cursor = 'ew-resize';
+    const onMove = ev => {
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > 2) movedFar = true;
+      const speed = ev.shiftKey ? range / 1200 : range / 300;
+      setVal(startVal + dx * speed);
+    };
+    const onUp = () => {
+      label.classList.remove('scrubbing');
+      document.body.style.cursor = '';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+
+  return el('div', { class: 'ctrl' }, [row, slider]);
+}
+
+function buildSelect(def, ctrl, onChange) {
+  const select = el('select', { class: 'select' });
+  ctrl.options.forEach(opt => {
+    const o = el('option', { value: opt }, opt);
+    if (state.adjustments[def.id].params[ctrl.id] === opt) o.selected = true;
+    select.appendChild(o);
+  });
+  select.onchange = () => {
+    state.adjustments[def.id].params[ctrl.id] = select.value;
+    // Photo Filter: preset selection drives color input
+    if (def.id === 'photoFilter' && ctrl.id === 'preset') {
+      const c = PHOTO_FILTER_PRESETS[select.value];
+      if (c) {
+        state.adjustments[def.id].params.color = c;
+        const ci = document.querySelector('[data-color-for="photoFilter.color"]');
+        if (ci) ci.value = c;
+      }
+    }
+    onChange();
+  };
+  const label = el('div', { class: 'ctrl-label' }, ctrl.label);
+  return el('div', { class: 'ctrl' }, [label, select]);
+}
+
+function buildColor(def, ctrl, onChange) {
+  const input = el('input', { type: 'color', class: 'color-input' });
+  input.dataset.colorFor = `${def.id}.${ctrl.id}`;
+  input.value = state.adjustments[def.id].params[ctrl.id];
+  input.oninput = () => {
+    state.adjustments[def.id].params[ctrl.id] = input.value;
+    // Photo Filter: editing the color switches preset to Custom
+    if (def.id === 'photoFilter' && ctrl.id === 'color') {
+      state.adjustments[def.id].params.preset = 'Custom';
+      const sel = input.closest('.card-body').querySelector('select');
+      if (sel) sel.value = 'Custom';
+    }
+    onChange();
+  };
+  const label = el('div', { class: 'ctrl-label' }, ctrl.label);
+  return el('div', { class: 'ctrl-row' }, [label, input]);
+}
+
+function buildCheck(def, ctrl, onChange) {
+  const box = el('div', { class: 'check' + (state.adjustments[def.id].params[ctrl.id] ? ' on' : '') });
+  const wrap = el('div', { class: 'check-row' }, [box, el('span', {}, ctrl.label)]);
+  wrap.onclick = () => {
+    const cur = !state.adjustments[def.id].params[ctrl.id];
+    state.adjustments[def.id].params[ctrl.id] = cur;
+    box.classList.toggle('on', cur);
+    onChange();
+  };
+  return wrap;
+}
+
+function buildSubhead(text) {
+  return el('div', { class: 'sub-head' }, text);
+}
+
+/* --- Curves UI --- */
+function buildCurves(def, onChange) {
+  const wrap = el('div', { class: 'curves-wrap' });
+  const tabs = el('div', { class: 'inner-tabs' });
+  const channels = ['master', 'r', 'g', 'b'];
+  const labels = { master: 'RGB', r: 'Red', g: 'Green', b: 'Blue' };
+  let active = state.adjustments[def.id].special.curves.active;
+  const tabEls = {};
+  channels.forEach(ch => {
+    const t = el('div', { class: 'inner-tab' + (ch === active ? ' active' : '') }, labels[ch]);
+    t.onclick = () => {
+      active = ch;
+      state.adjustments[def.id].special.curves.active = ch;
+      channels.forEach(c => tabEls[c].classList.toggle('active', c === ch));
+      draw();
+    };
+    tabEls[ch] = t;
+    tabs.appendChild(t);
+  });
+
+  const canvas = el('canvas', { class: 'curves-canvas', width: 256, height: 256 });
+  const hint = el('div', { class: 'curves-hint' }, 'Click to add a point. Double-click a point to remove.');
+
+  function getPoints() { return state.adjustments[def.id].special.curves[active]; }
+  function setPoints(pts) { state.adjustments[def.id].special.curves[active] = pts; }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    // grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * W / 4, 0);
+      ctx.lineTo(i * W / 4, H);
+      ctx.moveTo(0, i * H / 4);
+      ctx.lineTo(W, i * H / 4);
+      ctx.stroke();
+    }
+    // diagonal
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(W, 0);
+    ctx.stroke();
+
+    // curve
+    const lut = buildCurveLUT(getPoints());
+    const colors = { master: '#ffffff', r: '#ff4060', g: '#4cd97a', b: '#4aa8ff' };
+    ctx.strokeStyle = colors[active];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = 0; x < 256; x++) {
+      const y = H - (lut[x] / 255) * H;
+      if (x === 0) ctx.moveTo(0, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // points
+    const pts = getPoints();
+    ctx.fillStyle = '#fff';
+    pts.forEach(p => {
+      const px = p.x, py = H - (p.y / 255) * H;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  let dragIdx = -1;
+  function hitTest(mx, my) {
+    const pts = getPoints();
+    for (let i = 0; i < pts.length; i++) {
+      const px = pts[i].x;
+      const py = canvas.height - (pts[i].y / 255) * canvas.height;
+      if ((px - mx)**2 + (py - my)**2 < 64) return i;
+    }
+    return -1;
+  }
+  function getMouse(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    return [
+      clamp((ev.clientX - rect.left) * sx, 0, canvas.width),
+      clamp((ev.clientY - rect.top) * sy, 0, canvas.height)
+    ];
+  }
+  const onMove = (ev) => {
+    if (dragIdx < 0) return;
+    const [mx, my] = getMouse(ev);
+    const pts = getPoints();
+    const isEnd = (dragIdx === 0 || dragIdx === pts.length - 1);
+    if (!isEnd) {
+      const lo = pts[dragIdx - 1].x + 1;
+      const hi = pts[dragIdx + 1].x - 1;
+      pts[dragIdx].x = clamp(mx, lo, hi);
+    }
+    pts[dragIdx].y = clamp(255 - (my / canvas.height) * 255, 0, 255);
+    setPoints(pts);
+    draw();
+    onChange();
+  };
+  const onUp = () => {
+    dragIdx = -1;
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  };
+  canvas.addEventListener('mousedown', ev => {
+    const [mx, my] = getMouse(ev);
+    let idx = hitTest(mx, my);
+    if (idx < 0) {
+      const pts = getPoints();
+      const newPt = { x: mx, y: 255 - (my / canvas.height) * 255 };
+      pts.push(newPt);
+      pts.sort((a, b) => a.x - b.x);
+      idx = pts.indexOf(newPt);
+      setPoints(pts);
+    }
+    dragIdx = idx;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    draw();
+    onChange();
+  });
+  canvas.addEventListener('dblclick', ev => {
+    const [mx, my] = getMouse(ev);
+    const idx = hitTest(mx, my);
+    if (idx > 0 && idx < getPoints().length - 1) {
+      const pts = getPoints();
+      pts.splice(idx, 1);
+      setPoints(pts);
+      draw();
+      onChange();
+    }
+  });
+
+  wrap.appendChild(tabs);
+  wrap.appendChild(canvas);
+  wrap.appendChild(hint);
+  // reset link
+  const reset = el('div', { class: 'check-row', style: 'margin-top:6px' });
+  const resetBtn = el('span', { style: 'color:var(--accent); cursor:pointer; font-size:10px;' }, 'Reset this curve');
+  resetBtn.onclick = () => {
+    setPoints([{ x: 0, y: 0 }, { x: 255, y: 255 }]);
+    draw();
+    onChange();
+  };
+  reset.appendChild(resetBtn);
+  wrap.appendChild(reset);
+  // initial draw
+  requestAnimationFrame(draw);
+  return wrap;
+}
+
+/* --- Channel Mixer UI --- */
+function buildChannelMixer(def, onChange) {
+  const wrap = el('div');
+  const tabs = el('div', { class: 'inner-tabs' });
+  const channels = ['r', 'g', 'b', 'gray'];
+  const labels = { r: 'Red', g: 'Green', b: 'Blue', gray: 'Gray' };
+  const tabEls = {};
+  let active = state.adjustments[def.id].special.channelMixer.active;
+  const refresh = () => {
+    const mono = state.adjustments[def.id].params.monochrome;
+    channels.forEach(c => {
+      const visible = mono ? c === 'gray' : c !== 'gray';
+      tabEls[c].style.display = visible ? '' : 'none';
+    });
+    if (mono) active = 'gray';
+    else if (active === 'gray') active = 'r';
+    state.adjustments[def.id].special.channelMixer.active = active;
+    channels.forEach(c => tabEls[c].classList.toggle('active', c === active));
+    sliderArea.replaceWith(buildSliders());
+  };
+  channels.forEach(ch => {
+    const t = el('div', { class: 'inner-tab' + (ch === active ? ' active' : '') }, labels[ch]);
+    t.onclick = () => {
+      active = ch;
+      state.adjustments[def.id].special.channelMixer.active = ch;
+      channels.forEach(c => tabEls[c].classList.toggle('active', c === ch));
+      sliderArea.replaceWith(buildSliders());
+    };
+    tabEls[ch] = t;
+    tabs.appendChild(t);
+  });
+
+  function buildSliders() {
+    const area = el('div');
+    area.dataset.role = 'mixer-sliders';
+    const cur = state.adjustments[def.id].special.channelMixer[active];
+    const keys = [
+      { id: 'r', label: 'Red',      min: -200, max: 200 },
+      { id: 'g', label: 'Green',    min: -200, max: 200 },
+      { id: 'b', label: 'Blue',     min: -200, max: 200 },
+      { id: 'c', label: 'Constant', min: -200, max: 200 },
+    ];
+    keys.forEach(k => {
+      const value = cur[k.id];
+      const input = el('input', { type: 'number', class: 'ctrl-value', min: k.min, max: k.max });
+      input.value = value;
+      const slider = el('input', { type: 'range', class: 'slider bipolar', min: k.min, max: k.max });
+      slider.value = value;
+      const set = v => {
+        cur[k.id] = v;
+        input.value = v; slider.value = v;
+        onChange();
+      };
+      slider.oninput = () => set(+slider.value);
+      input.oninput = () => {
+        let v = parseFloat(input.value);
+        if (isNaN(v)) return;
+        v = clamp(v, k.min, k.max);
+        set(v);
+      };
+      area.appendChild(el('div', { class: 'ctrl' }, [
+        el('div', { class: 'ctrl-row' }, [el('div', { class: 'ctrl-label' }, k.label), input]),
+        slider,
+      ]));
+    });
+    sliderArea = area;
+    return area;
+  }
+  let sliderArea = buildSliders();
+
+  // monochrome checkbox is part of params - hook it to refresh tab visibility
+  const onMonoChange = onChange;
+  const monoCheck = buildCheck(def, { id: 'monochrome', label: 'Monochrome' }, () => {
+    refresh();
+    onMonoChange();
+  });
+
+  wrap.appendChild(monoCheck);
+  wrap.appendChild(tabs);
+  wrap.appendChild(sliderArea);
+  // initial visibility
+  refresh();
+  return wrap;
+}
+
+/* --- Selective Color UI --- */
+function buildSelectiveColor(def, onChange) {
+  const wrap = el('div');
+  const tabs = el('div', { class: 'inner-tabs' });
+  const ranges = ['reds', 'yellows', 'greens', 'cyans', 'blues', 'magentas', 'whites', 'neutrals', 'blacks'];
+  const labels = {
+    reds: 'R', yellows: 'Y', greens: 'G', cyans: 'C', blues: 'B', magentas: 'M',
+    whites: 'W', neutrals: 'N', blacks: 'K'
+  };
+  let active = state.adjustments[def.id].special.selectiveColor.active;
+  const tabEls = {};
+  ranges.forEach(r => {
+    const t = el('div', { class: 'inner-tab' + (r === active ? ' active' : '') }, labels[r]);
+    t.title = r.charAt(0).toUpperCase() + r.slice(1);
+    t.onclick = () => {
+      active = r;
+      state.adjustments[def.id].special.selectiveColor.active = r;
+      ranges.forEach(r2 => tabEls[r2].classList.toggle('active', r2 === r));
+      sliders.replaceWith(buildSlidersFor());
+    };
+    tabEls[r] = t;
+    tabs.appendChild(t);
+  });
+
+  function buildSlidersFor() {
+    const area = el('div');
+    const cur = state.adjustments[def.id].special.selectiveColor[active];
+    const keys = [
+      { id: 'c', label: 'Cyan',    color: '#3ec0d0' },
+      { id: 'm', label: 'Magenta', color: '#dd66bb' },
+      { id: 'y', label: 'Yellow',  color: '#d9c248' },
+      { id: 'k', label: 'Black',   color: '#666' },
+    ];
+    keys.forEach(k => {
+      const value = cur[k.id];
+      const input = el('input', { type: 'number', class: 'ctrl-value', min: -100, max: 100 });
+      input.value = value;
+      const slider = el('input', { type: 'range', class: 'slider bipolar', min: -100, max: 100 });
+      slider.value = value;
+      const set = v => {
+        cur[k.id] = v;
+        input.value = v; slider.value = v;
+        onChange();
+      };
+      slider.oninput = () => set(+slider.value);
+      input.oninput = () => {
+        let v = parseFloat(input.value);
+        if (isNaN(v)) return;
+        v = clamp(v, -100, 100);
+        set(v);
+      };
+      area.appendChild(el('div', { class: 'ctrl' }, [
+        el('div', { class: 'ctrl-row' }, [el('div', { class: 'ctrl-label' }, k.label), input]),
+        slider,
+      ]));
+    });
+    sliders = area;
+    return area;
+  }
+  let sliders = buildSlidersFor();
+
+  wrap.appendChild(tabs);
+  wrap.appendChild(sliders);
+  return wrap;
+}
+
+/* --- Build cards --- */
+function buildCard(def) {
+  const adj = state.adjustments[def.id];
+  const toggle = el('div', { class: 'card-toggle' + (adj.enabled ? ' on' : '') });
+  const chev = el('div', { class: 'card-chev' }, '›');
+  const header = el('div', { class: 'card-header' }, [
+    toggle,
+    el('div', { class: 'card-name' }, def.name),
+    chev,
+  ]);
+  const body = el('div', { class: 'card-body' });
+  const card = el('div', { class: 'card' + (adj.enabled ? ' on' : '') }, [header, body]);
+
+  // Open by default if enabled (handy after applying a quick preset)
+  if (adj.enabled) card.classList.add('open');
+
+  toggle.onclick = ev => {
+    ev.stopPropagation();
+    adj.enabled = !adj.enabled;
+    toggle.classList.toggle('on', adj.enabled);
+    card.classList.toggle('on', adj.enabled);
+    if (adj.enabled) card.classList.add('open');
+    syncTabBadges();
+    schedulePreview();
+  };
+  header.onclick = () => {
+    card.classList.toggle('open');
+  };
+
+  const onChange = () => schedulePreview();
+
+  // Friendly description for non-pros
+  if (def.desc) {
+    body.appendChild(el('div', { class: 'card-desc' }, def.desc));
+  }
+
+  def.params.forEach(c => {
+    if (c.type === 'subhead') body.appendChild(buildSubhead(c.text));
+    else if (c.type === 'select') body.appendChild(buildSelect(def, c, onChange));
+    else if (c.type === 'color')  body.appendChild(buildColor(def, c, onChange));
+    else if (c.type === 'check')  body.appendChild(buildCheck(def, c, onChange));
+    else body.appendChild(buildSlider(def, c, onChange));
+  });
+
+  if (def.special === 'curves') body.appendChild(buildCurves(def, onChange));
+  else if (def.special === 'channelMixer') body.appendChild(buildChannelMixer(def, onChange));
+  else if (def.special === 'selectiveColor') body.appendChild(buildSelectiveColor(def, onChange));
+
+  // Reset row
+  const resetRow = el('div', { class: 'check-row', style: 'margin-top:14px; justify-content:flex-end; cursor:default;' });
+  const resetLink = el('span', {
+    style: 'color: var(--text-3); cursor: pointer; font-size: 10.5px;'
+  }, '↺ Reset section');
+  resetLink.onclick = () => resetAdjustment(def);
+  resetRow.appendChild(resetLink);
+  body.appendChild(resetRow);
+
+  return card;
+}
+
+/* --- Category tabs --- */
+const tabsEl = document.getElementById('tabs');
+function buildTabs() {
+  tabsEl.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const enabledCount = ADJUSTMENTS
+      .filter(d => d.category === cat.id)
+      .reduce((n, d) => n + (state.adjustments[d.id].enabled ? 1 : 0), 0);
+    const tab = el('div', {
+      class: 'tab' + (state.activeTab === cat.id ? ' active' : ''),
+      'data-cat': cat.id,
+    });
+    tab.appendChild(document.createTextNode(cat.label));
+    if (enabledCount > 0) {
+      tab.appendChild(el('span', { class: 'badge' }, String(enabledCount)));
+    }
+    tab.onclick = () => {
+      state.activeTab = cat.id;
+      buildTabs();
+      renderAdjustmentList();
+    };
+    tabsEl.appendChild(tab);
+  });
+}
+function syncTabBadges() {
+  // Lightweight rebuild of just the tab strip (cheap)
+  buildTabs();
+}
+
+/* --- Quick presets row --- */
+const presetGridEl = document.getElementById('preset-grid');
+function buildPresets() {
+  presetGridEl.innerHTML = '';
+  QUICK_PRESETS.forEach(p => {
+    const chip = el('div', { class: 'preset-chip', title: p.label });
+    chip.appendChild(el('span', { class: 'emoji' }, p.emoji));
+    chip.appendChild(document.createTextNode(p.label));
+    chip.onclick = () => applyQuickPreset(p);
+    presetGridEl.appendChild(chip);
+  });
+}
+function applyQuickPreset(preset) {
+  // Reset everything first, then apply the preset's modifications
+  ADJUSTMENTS.forEach(def => {
+    state.adjustments[def.id].enabled = false;
+    state.adjustments[def.id].params = defaultParams(def);
+    state.adjustments[def.id].special = defaultSpecial(def);
+  });
+  preset.apply(state.adjustments);
+  // Re-render UI to reflect new values
+  renderAdjustmentList();
+  buildTabs();
+  schedulePreview();
+}
+
+/* --- Render the adjustment list for the active tab --- */
+function renderAdjustmentList() {
+  listEl.innerHTML = '';
+  const visible = ADJUSTMENTS.filter(d => d.category === state.activeTab);
+  if (visible.length === 0) {
+    listEl.appendChild(el('div', { class: 'tab-empty' },
+      'No adjustments in this category.'));
+    return;
+  }
+  visible.forEach(def => listEl.appendChild(buildCard(def)));
+}
+
+function buildAdjustmentsUI() {
+  buildPresets();
+  buildTabs();
+  renderAdjustmentList();
+}
+
+function resetAdjustment(def) {
+  state.adjustments[def.id].enabled = false;
+  state.adjustments[def.id].params = defaultParams(def);
+  state.adjustments[def.id].special = defaultSpecial(def);
+  renderAdjustmentList();
+  buildTabs();
+  schedulePreview();
+}
+
+function resetAll() {
+  ADJUSTMENTS.forEach(def => {
+    state.adjustments[def.id].enabled = false;
+    state.adjustments[def.id].params = defaultParams(def);
+    state.adjustments[def.id].special = defaultSpecial(def);
+  });
+  renderAdjustmentList();
+  buildTabs();
+  schedulePreview();
+}
+
+/* ============================================================
+   PIPELINE
+   ============================================================ */
+function runPipeline(srcImageData) {
+  const data = new Uint8ClampedArray(srcImageData.data);
+  const w = srcImageData.width, h = srcImageData.height;
+  for (const def of ADJUSTMENTS) {
+    const s = state.adjustments[def.id];
+    if (!s.enabled) continue;
+    def.apply(data, w, h, s.params, s.special);
+  }
+  return new ImageData(data, w, h);
+}
+
+/* ============================================================
+   PREVIEW
+   ============================================================ */
+const previewCanvas = document.getElementById('preview');
+const previewCtx = previewCanvas.getContext('2d', { willReadFrequently: true });
+const spinner = document.getElementById('spinner');
+
+let renderTimer = null;
+function schedulePreview() {
+  if (renderTimer) return;
+  renderTimer = requestAnimationFrame(() => {
+    renderTimer = null;
+    renderPreview();
+  });
+}
+
+function renderPreview() {
+  if (!state.previewSrc) return;
+  if (state.comparing) {
+    previewCtx.putImageData(state.previewSrc, 0, 0);
+    return;
+  }
+  const out = runPipeline(state.previewSrc);
+  previewCtx.putImageData(out, 0, 0);
+}
+
+/* ============================================================
+   COMPARE BUTTON
+   ============================================================ */
+const compareBtn = document.getElementById('compare');
+const stageBadge = document.getElementById('stage-badge');
+function startCompare() {
+  if (state.comparing) return;
+  state.comparing = true;
+  compareBtn.classList.add('active');
+  stageBadge.classList.add('show');
+  renderPreview();
+}
+function endCompare() {
+  if (!state.comparing) return;
+  state.comparing = false;
+  compareBtn.classList.remove('active');
+  stageBadge.classList.remove('show');
+  renderPreview();
+}
+['mousedown', 'touchstart'].forEach(ev => compareBtn.addEventListener(ev, e => {
+  e.preventDefault();
+  startCompare();
+}));
+['mouseup', 'touchend', 'touchcancel'].forEach(ev => compareBtn.addEventListener(ev, endCompare));
+// Global safety: any mouseup anywhere should end compare (in case mouse left the button)
+document.addEventListener('mouseup', endCompare);
+window.addEventListener('blur', endCompare);
+// Also allow holding Space anywhere in the editor to compare
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat && state.hasImage &&
+      !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) {
+    e.preventDefault();
+    startCompare();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space') endCompare();
+});
+
+/* ============================================================
+   IMAGE LOADING (decode raw bytes -> ImageData)
+   ============================================================ */
+async function loadImageFromBytes(bytes) {
+  const blob = new Blob([new Uint8Array(bytes)]);
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('image decode failed'));
+      i.src = url;
+    });
+    // full-res canvas
+    const full = document.createElement('canvas');
+    full.width = img.naturalWidth;
+    full.height = img.naturalHeight;
+    const fctx = full.getContext('2d');
+    fctx.drawImage(img, 0, 0);
+    state.fullSrc = fctx.getImageData(0, 0, full.width, full.height);
+    state.fullCanvas = full;
+
+    // preview size
+    const longest = Math.max(img.naturalWidth, img.naturalHeight);
+    const scale = Math.min(1, PREVIEW_MAX / longest);
+    const pw = Math.max(1, Math.round(img.naturalWidth * scale));
+    const ph = Math.max(1, Math.round(img.naturalHeight * scale));
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = pw; pCanvas.height = ph;
+    pCanvas.getContext('2d').drawImage(img, 0, 0, pw, ph);
+    state.previewSrc = pCanvas.getContext('2d').getImageData(0, 0, pw, ph);
+    // size preview canvas
+    previewCanvas.width = pw;
+    previewCanvas.height = ph;
+    // fit visually inside container
+    previewCanvas.style.width = ''; previewCanvas.style.height = '';
+    state.hasImage = true;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/* ============================================================
+   APPLY
+   ============================================================ */
+function encodeCanvasToPNGBytes(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(async blob => {
+      if (!blob) { reject(new Error('encode failed')); return; }
+      const buf = await blob.arrayBuffer();
+      resolve(new Uint8Array(buf));
+    }, 'image/png');
+  });
+}
+
+async function doApply(asNew) {
+  if (!state.fullSrc || state.applying) return;
+  state.applying = true;
+  spinner.classList.add('active');
+  // give browser a frame to paint the spinner
+  await new Promise(r => requestAnimationFrame(r));
+  try {
+    const out = runPipeline(state.fullSrc);
+    const c = document.createElement('canvas');
+    c.width = out.width; c.height = out.height;
+    c.getContext('2d').putImageData(out, 0, 0);
+    const bytes = await encodeCanvasToPNGBytes(c);
+    parent.postMessage({
+      pluginMessage: {
+        type: asNew ? 'apply-as-new' : 'apply',
+        nodeId: state.nodeId,
+        bytes: bytes.buffer
+      }
+    }, '*');
+  } catch (err) {
+    console.error(err);
+    spinner.classList.remove('active');
+    state.applying = false;
+  }
+}
+
+/* ============================================================
+   FIGMA MESSAGE HANDLING
+   ============================================================ */
+const editorEl = document.getElementById('editor');
+const emptyEl = document.getElementById('empty-state');
+const infoName = document.getElementById('info-name');
+const infoDim = document.getElementById('info-dim');
+
+function showEditor(show) {
+  editorEl.hidden = !show;
+  editorEl.style.display = show ? 'flex' : 'none';
+  emptyEl.style.display = show ? 'none' : 'flex';
+}
+
+window.onmessage = async (event) => {
+  const msg = event.data.pluginMessage;
+  if (!msg) return;
+  if (msg.type === 'no-selection' || msg.type === 'no-image') {
+    if (msg.reason) emptyEl.querySelector('p').textContent = msg.reason;
+    else emptyEl.querySelector('p').textContent = 'Pick a frame, rectangle, or shape that has an image fill to start adjusting.';
+    showEditor(false);
+    state.hasImage = false;
+  } else if (msg.type === 'image') {
+    state.nodeId = msg.nodeId;
+    try {
+      await loadImageFromBytes(msg.bytes);
+      infoName.textContent = msg.nodeName || 'Image';
+      infoDim.textContent = state.fullSrc.width + ' × ' + state.fullSrc.height;
+      showEditor(true);
+      renderPreview();
+    } catch (err) {
+      emptyEl.querySelector('p').textContent = 'Could not decode this image format.';
+      showEditor(false);
+    }
+  } else if (msg.type === 'apply-done') {
+    spinner.classList.remove('active');
+    state.applying = false;
+  }
+};
+
+/* ============================================================
+   FOOTER BUTTONS
+   ============================================================ */
+document.getElementById('reset-btn').onclick = resetAll;
+document.getElementById('apply-btn').onclick = () => doApply(false);
+document.getElementById('apply-new-btn').onclick = () => doApply(true);
+document.getElementById('github-btn').onclick = () => {
+  parent.postMessage({ pluginMessage: { type: 'open-url', url: GITHUB_URL } }, '*');
+};
+
+/* ============================================================
+   INIT
+   ============================================================ */
+buildAdjustmentsUI();
+parent.postMessage({ pluginMessage: { type: 'request-image' } }, '*');
+</script>
+</body>
+</html>
