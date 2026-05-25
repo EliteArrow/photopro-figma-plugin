@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Published to the [Figma Community](https://www.figma.com/community/plugin/1640068221068852863).
+- Cover artwork (`cover.png`, `cover-2.png`) and refreshed logo (`icon.png`, `icon-512.png`).
+- `PUBLISHING.md` — Figma Community submission guide.
+- `FILES.md` — file map describing what every file in the repo is for.
+
+### Changed
+- `manifest.json` now uses the official Figma plugin ID `1640068221068852863`.
+- README features a Figma Community install badge and updated install instructions.
+
 ## [1.0.0] - Initial release
 
 ### Added

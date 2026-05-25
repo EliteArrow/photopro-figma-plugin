@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://www.figma.com/community/plugin/1640068221068852863"><img src="https://img.shields.io/badge/Figma_Community-Install-0d99ff?style=flat&logo=figma&logoColor=white" alt="Figma Community" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/network-none-success?style=flat" alt="No network access" />
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#usage">Usage</a> ·
   <a href="#adjustments">Adjustments</a> ·
@@ -18,6 +24,14 @@
 </p>
 
 ---
+
+<p align="center">
+  <img src="cover.png" alt="PhotoPro cover" width="100%" />
+</p>
+
+<p align="center">
+  <img src="cover-2.png" alt="PhotoPro in action" width="100%" />
+</p>
 
 ## What it does
 
@@ -37,7 +51,10 @@ Everything runs locally in your browser. **No network access, no telemetry, no c
 ## Install
 
 ### From the Figma Community
-*Coming soon.* This plugin is in preparation for Community submission.
+
+[![Install on Figma Community](https://img.shields.io/badge/Figma_Community-Install-0d99ff?style=for-the-badge&logo=figma&logoColor=white)](https://www.figma.com/community/plugin/1640068221068852863)
+
+In Figma, open **Resources → Plugins → Search for "PhotoPro"** and click **Run**. Or [install from the Community page](https://www.figma.com/community/plugin/1640068221068852863).
 
 ### Development install (run locally)
 
